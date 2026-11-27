@@ -1,0 +1,64 @@
+DSA Midterm Re-Exam: C++14 Code Pack
+Beginner-friendly solutions organized by topic. Tree solutions assume the standard TreeNode definition is provided by LeetCode. For
+standalone practice, use the definition below. Each code block is an independent solution unless noted otherwise.
+Common TreeNode definition (for local testing only)
+Do not add this if the platform already defines TreeNode.
+struct TreeNode {
+int val;
+TreeNode* left;
+TreeNode* right;
+TreeNode(int x) {
+val = x;
+left = NULL;
+right = NULL;
+}
+};
+STL / Array — 1. Contains Duplicate
+Question: Return true if any number appears at least twice.
+class Solution {
+public:
+bool containsDuplicate(vector&lt;int&gt;&amp; nums) {
+unordered_set&lt;int&gt; s;
+for(int i = 0; i &lt; nums.size(); i++) {
+if(s.find(nums[i]) != s.end()) return true;
+s.insert(nums[i]);
+}
+return false;
+}
+};
+STL / String — 2. Valid Anagram
+Question: Return true if two strings contain the same characters with the same frequencies.
+class Solution {
+public:
+bool isAnagram(string s, string t) {
+if(s.size() != t.size()) return false;
+sort(s.begin(), s.end());
+sort(t.begin(), t.end());
+return s == t;
+}
+};
+STL / Heap — 3. Kth Largest Element
+Question: Return the kth largest element in an unsorted array.
+class Solution {
+public:
+int findKthLargest(vector&lt;int&gt;&amp; nums, int k) {
+priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; pq;
+for(int i = 0; i &lt; nums.size(); i++) {
+pq.push(nums[i]);
+if(pq.size() &gt; k) pq.pop();
+}
+return pq.top();
+}
+};
+STL / String / Frequency — 4. Sort Characters by Frequency
+Question: Return a string whose characters are sorted by decreasing frequency.
+class Solution {
+public:
+string frequencySort(string s) {
+unordered_map&lt;char, int&gt; freq;
+for(int i = 0; i &lt; s.size(); i++) freq[s[i]]++;
+vector&lt;pair&lt;char, int&gt;&gt; v;
+for(auto it = freq.begin(); it != freq.end(); it++)
+v.push_back({it-&gt;first, it-&gt;second});
+sort(v.begin(), v.end(), [](pair&lt;char,int&gt; a, pair&lt;char,int&gt; b) {
+return a.second &gt; b.second;
