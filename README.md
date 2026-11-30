@@ -1,73 +1,207 @@
-# Basic PDF RAG Chatbot (Python + ChromaDB + Cross-Encoder)
+# Basic PDF RAG Tutor (Python + ChromaDB + Cross-Encoder + Gemini)
 
-A beginner-friendly, multi-file PDF RAG project. It uses:
-- PyPDF for PDF text extraction
-- fixed-character chunking with overlap
-- Sentence Transformers for embeddings
-- ChromaDB for vector storage
-- a Cross-Encoder for reranking
-- Gemini for grounded chatbot answers
-- Hit Rate@K for a simple retrieval evaluation
+An educational, modular Retrieval-Augmented Generation (RAG) system built with Python, ChromaDB, Sentence-Transformers, Cross-Encoder reranking, and Google Gemini API for accurate, grounded document-based Q&A.
 
-## 1. Setup
+---
 
-Create and activate a virtual environment.
+## 🏗️ Architecture & Pipeline Flow
 
-### macOS
+```text
+  [PDF Document] (documents/sample.pdf)
+         │
+         ▼ (load_document.py)
+   [Raw Pages JSON] (data/pages.json)
+         │
+         ▼ (clean_document.py)
+ [Sanitized Text JSON] (data/cleaned.json)
+         │
+         ▼ (chunk_document.py)
+  [Overlapping Chunks] (data/chunks.json)
+         │
+         ├─────────────────────────────────────────┐
+         ▼ (embeddings.py)                         ▼ (evaluation.py)
+   [Dense Vectors] (all-MiniLM-L6-v2)        [Hit Rate@K & MRR@K Metrics]
+         │                                         ▲
+         ▼ (vector_database.py)                    │
+    [ChromaDB] (Cosine Space Index)                │
+         │                                         │
+         ▼ Stage 1: Vector Retrieval (Top-10) ─────┤
+         │                                         │
+         ▼ (cross_encoder.py)                      │
+    [Reranker] (ms-marco-MiniLM-L-6-v2) ───────────┘
+         │
+         ▼ Stage 2: Reranked Candidates (Top-5)
+         │
+         ▼ (chatbot.py)
+   [Gemini API] (Strict Context Grounding)
+         │
+         ▼
+  [Accurate Answer / Grounded Refusal]
+```
+
+---
+
+## ✨ Key Features
+
+- **📄 Document Extraction:** Extracts selectable text from multi-page PDFs using `pypdf`.
+- **🧹 Text Preprocessing:** Normalizes irregular whitespace, line breaks, and control characters.
+- **✂️ Sliding Window Chunking:** Configurable chunk size (500 chars) and overlap (100 chars) preserving contextual boundaries.
+- **🧠 Dense Vector Embeddings:** Normalized 384-dimensional dense embeddings via `sentence-transformers/all-MiniLM-L6-v2`.
+- **⚡ Persistent Vector Store:** Embedded ChromaDB collection using cosine similarity metric.
+- **🎯 Two-Stage Retrieval (Cross-Encoder Reranking):** Reranks top vector search candidates using `cross-encoder/ms-marco-MiniLM-L-6-v2` for significantly higher relevance.
+- **🛡️ Strict Grounding & Refusal:** Prevents hallucinations by enforcing a minimum relevance score threshold (`MIN_RERANK_SCORE`) and explicit refusal instructions.
+- **📊 Evaluation Suite:** Benchmark retrieval performance with **Hit Rate@K** and **Mean Reciprocal Rank (MRR)** comparing standard vector search against Cross-Encoder reranking.
+- **🚀 Unified Orchestrator:** Single CLI command via `pipeline.py` to ingest, chat, or query.
+
+---
+
+## 🛠️ Requirements & Tech Stack
+
+- **Language:** Python 3.9+
+- **Vector DB:** [ChromaDB](https://docs.trychroma.com/)
+- **Embeddings & Reranker:** [Sentence-Transformers](https://www.sbert.net/) (`all-MiniLM-L6-v2`, `ms-marco-MiniLM-L-6-v2`)
+- **LLM Provider:** [Google GenAI SDK](https://github.com/googleapis/python-genai) (`gemini-2.5-flash`)
+- **PDF Extraction:** [PyPDF](https://pypdf.readthedocs.io/)
+
+---
+
+## 🚀 Getting Started
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/dipesh-singh07/BASIC-TUTOR.git
+cd BASIC-TUTOR
+```
+
+### 2. Set Up Virtual Environment
+
+**macOS / Linux:**
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 ```
 
-### Windows
+**Windows:**
 ```bash
 python -m venv venv
-venv\\Scripts\\activate
+venv\Scripts\activate
 ```
 
-Install dependencies:
+### 3. Install Dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
-## 2. Add your PDF and API key
+### 4. Configure Environment Variables
 
-1. Put a text-based PDF at `documents/sample.pdf`.
-2. Copy `.env.example` to `.env`.
-3. Add your Gemini API key to `.env`.
-
-Get a key from https://aistudio.google.com/apikey
-
-Scanned/image-only PDFs need OCR first.
-
-## 3. Run in order
-
-Run these commands from this project folder:
+Copy `.env.example` to `.env` and add your Google Gemini API key:
 
 ```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+> Get a free API key from [Google AI Studio](https://aistudio.google.com/apikey).
+
+---
+
+## 📖 Usage
+
+### Option A: Unified Pipeline (Recommended)
+
+Run the full end-to-end ingestion and interactive chat in one command:
+
+```bash
+# Run ingestion only
+python pipeline.py --ingest
+
+# Launch interactive chat (auto-ingests if index is missing)
+python pipeline.py --chat
+
+# Ask a one-off question
+python pipeline.py --query "Explain binary search in a sorted array."
+```
+
+---
+
+### Option B: Step-by-Step Modular Execution
+
+You can also run each pipeline step independently for learning and debugging:
+
+```bash
+# Step 1: Extract text from documents/sample.pdf -> data/pages.json
 python load_document.py
+
+# Step 2: Clean and normalize text -> data/cleaned.json
 python clean_document.py
+
+# Step 3: Split text into overlapping chunks -> data/chunks.json
 python chunk_document.py
+
+# Step 4: Verify embedding generation
 python embeddings.py
+
+# Step 5: Store chunk embeddings in ChromaDB
 python vector_database.py
+
+# Step 6: Test cross-encoder reranking
 python cross_encoder.py
+
+# Step 7: Launch the interactive tutor chatbot
 python chatbot.py
 ```
 
-In a separate run, evaluate retrieval:
+---
+
+## 📊 Retrieval Evaluation
+
+Benchmark retrieval quality by comparing standard vector retrieval against Cross-Encoder reranking:
+
 ```bash
 python evaluation.py
 ```
 
-Run the ingestion steps again whenever you replace or update the PDF.
+This runs both evaluation phases across test questions and reports side-by-side metrics:
+- **Hit Rate@5**: Percentage of questions where at least one ground-truth chunk appeared in top-5.
+- **MRR@5 (Mean Reciprocal Rank)**: Evaluates how high the first relevant chunk was ranked.
 
-## 4. Configure evaluation questions
+---
 
-Edit `test_dataset` in `evaluation.py`. For each question, set `relevant_text` to a distinctive phrase that appears in a genuinely relevant PDF chunk. This starter evaluation uses phrase matching as a simple teaching aid; manually labelled relevant chunk IDs are better for rigorous evaluation.
+## 📂 Project Structure
 
-## Notes
+```text
+BASIC-TUTOR/
+├── documents/
+│   ├── sample.pdf              # Target PDF document to index
+│   └── ADD_YOUR_PDF_HERE.txt   # Instructions for adding custom PDFs
+├── data/                       # Intermediate generated files (git-ignored)
+│   ├── pages.json              # Extracted raw page text
+│   ├── cleaned.json            # Sanitized text
+│   └── chunks.json             # 500-char overlapping chunks
+├── chroma_db/                  # Persistent ChromaDB vector storage (git-ignored)
+├── pipeline.py                 # Unified CLI orchestrator (--ingest, --chat, --query)
+├── load_document.py            # PDF text extractor using PyPDF
+├── clean_document.py           # Text cleaner and whitespace sanitizer
+├── chunk_document.py           # Fixed-size overlapping chunk generator
+├── embeddings.py               # Sentence-Transformers embedding loader
+├── vector_database.py          # ChromaDB collection management and cosine search
+├── cross_encoder.py            # Second-stage cross-encoder reranker
+├── chatbot.py                  # Grounded Q&A tutor powered by Gemini
+├── evaluation.py               # Retrieval evaluation suite (Hit Rate@K, MRR@K)
+├── requirements.txt            # Python dependencies
+├── .env.example                # Template environment variables
+└── README.md                   # Project documentation
+```
 
-- First run downloads embedding and reranker models and may take several minutes.
-- Gemini calls require internet access and a valid API key.
-- The chatbot's refusal check is a simple relevance-score threshold, not a guarantee of perfect grounding. Adjust `MIN_RERANK_SCORE` after testing on your own documents.
-- Cross-Encoder reranking can only reorder the candidates returned by vector search; it cannot find chunks that initial retrieval missed.
+---
+
+## 📄 License
+
+This project is licensed under the MIT License.

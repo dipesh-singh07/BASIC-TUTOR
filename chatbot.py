@@ -12,8 +12,8 @@ if not API_KEY:
         "GEMINI_API_KEY is missing. Copy .env.example to .env and add your API key."
     )
 
-# Change the model name here if your Google AI Studio account does not offer it.
-GEMINI_MODEL = "gemini-3.5-flash"
+# Model configurable via GEMINI_MODEL in .env; defaults to gemini-2.5-flash
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 # Cross-Encoder scores are not probabilities. This is only a starter threshold;
 # test and tune it using questions from your own PDF.

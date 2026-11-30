@@ -107,5 +107,17 @@ def evaluate_retrieval(dataset: List[Dict[str, Any]], k: int = 5, use_reranker: 
 
 
 if __name__ == "__main__":
-    # Evaluate standard retrieval
-    evaluate_retrieval(test_dataset, k=5, use_reranker=False)
+    print("\n" + "=" * 68)
+    print("      EVALUATING RETRIEVAL: STANDARD VECTOR VS CROSS-ENCODER")
+    print("=" * 68)
+
+    print("\n--- Phase 1: Standard Cosine Vector Retrieval (Top-5) ---")
+    standard_res = evaluate_retrieval(test_dataset, k=5, use_reranker=False)
+
+    print("\n--- Phase 2: Cross-Encoder Reranked Retrieval (Top-5) ---")
+    reranked_res = evaluate_retrieval(test_dataset, k=5, use_reranker=True)
+
+    print("\n" + "=" * 25 + " COMPARISON SUMMARY " + "=" * 25)
+    print(f"Hit Rate@5: Standard = {standard_res['hit_rate'] * 100:.1f}% | Reranked = {reranked_res['hit_rate'] * 100:.1f}%")
+    print(f"MRR@5     : Standard = {standard_res['mrr']:.4f}  | Reranked = {reranked_res['mrr']:.4f}")
+    print("=" * 68 + "\n")
